@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- ===== SECTION MAP (v3.9.1) =====
+  Every logical section in this file is marked with a SECTION
+  comment at its start and an END SECTION comment at its end,
+  so a fix can stay inside its own section. Sections:
+  1. Head + script includes
+  2. Panel shell + header bar
+  3. Settings dropdown
+  4. Active Panel floating card
+  5. Media Control floating card
+  6. Main grid: left column
+  7. Main grid: middle column
+  8. Live floating run card
+  9. Main grid: right column
+  10. Modal + script load
+  (v3.9.46: the run card sits in-flow inside the middle column,
+  after the progress bar, so it is listed before the right column
+  — the map follows the file order. The run card is no longer a
+  body-level overlay.)
+  ===== END SECTION MAP ===== -->
+
+<!-- ===== SECTION: Head + script includes ===== -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>M1 Jersey Engine</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="CSInterface.js"></script>
+  <script src="lib/tesseract.min.js"></script>
+</head>
+<body data-theme="blue">
+<!-- ===== END SECTION: Head + script includes ===== -->
+  <div class="panel">
+<!-- ===== SECTION: Panel shell + header bar ===== -->
+    <header class="topbar">
+      <div class="brand-title"><span class="play">&#9656;</span> M1 Jersey Engine <span class="ver">v3.10.147</span></div>
+      <button type="button" class="icon-btn" id="uiCompactToggle" title="Compact view" aria-label="Compact view">&#8690;</button>
+      <button type="button" class="icon-btn" id="btnReset" title="Reset to default settings" aria-label="Reset to default settings">&#8634;</button>
+      <button type="button" class="icon-btn" id="btnUndoRun" title="Undo last change" aria-label="Undo last change">&#9166;</button>
+<!-- ===== END SECTION: Panel shell + header bar ===== -->
+<!-- ===== SECTION: Settings dropdown ===== -->
+      <div class="settings-wrap">
+        <button type="button" class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false">&#9881;</button>
+        <div id="settingsMenu" role="menu" hidden>
+          <button type="button" class="menu-close" data-close-menu aria-label="Close settings">&#10005; Close</button>
+          <button type="button" data-menu="run">Run settings</button>
+          <button type="button" data-menu="reload">Reload session</button>
+          <div class="menu-head" data-i18n="language">Language</div>
+          <div class="theme-row">
+            <button type="button" data-lang="en" aria-pressed="true">English</button>
+            <button type="button" data-lang="bn" aria-pressed="false">&#2476;&#2494;&#2434;&#2482;&#2494;</button>
+          </div>
+          <div class="settings-sub" id="subLang" hidden></div>
+          <button type="button" data-menu="tutorials">Tutorials</button>
+          <button type="button" data-menu="bijoy">Bangla Composer</button>
+          <button type="button" data-menu="updates">About this version</button>
+          <button type="button" data-menu="free">Free Forever</button>
+          <label class="menu-check" title="Write a crash log to your Desktop (M1JerseyEngine-RunLog.txt) — one line per step, so if Illustrator closes mid-run the last line says where it stopped"><input type="checkbox" id="chkCrashLog" checked> Crash log (Desktop)</label>
+          <button type="button" data-menu="about" data-i18n="about">About</button>
+          <button type="button" data-menu="contact" data-i18n="contact">Contact</button>
+          <button type="button" data-menu="help" data-i18n="help">Help</button>
+        </div>
+      </div>
+<!-- ===== END SECTION: Settings dropdown ===== -->
+      <div class="theme-switch" role="group" aria-label="Colour theme">
+        <button type="button" data-theme-set="blue" aria-pressed="true" title="Dark blue (grey-cyan) — the base theme" aria-label="Dark blue theme"><span class="theme-dot theme-dot-blue" aria-hidden="true"></span></button>
+        <button type="button" data-theme-set="orange" aria-pressed="false" title="Dark orange — M0's original colours" aria-label="Dark orange theme"><span class="theme-dot theme-dot-orange" aria-hidden="true"></span></button>
+        <button type="button" data-theme-set="light" aria-pressed="false" title="Light" aria-label="Light theme"><span class="theme-dot theme-dot-light" aria-hidden="true"></span></button>
+        <!-- v3.10.92 (UI Colour picker, Md. 2026-12-01, from M0's v3.9.24 code): the 4th theme option — a native colour input, styled as a dot like the theme buttons. Picking a colour overrides only the accent (--brand) on top of the current theme; picking a theme dot clears it again. -->
+        <input type="color" id="uiColorPicker" value="#4da3ff" title="UI Colour" aria-label="UI Colour" aria-pressed="false">
+      </div>
+      <span class="ready-pill" id="readyPill">&#9679; Ready</span>
+    </header>
+
+    <div class="tabs-wrap" id="tabs-wrap">
+      <nav class="tabs" aria-label="Panel tools">
+        <button type="button" class="tab" id="tabActive" aria-expanded="false" aria-haspopup="true">&#9638; <span data-i18n="activePanel">ACTIVE PANEL</span></button>
+        <button type="button" class="tab" id="tabMedia" aria-expanded="false" aria-haspopup="true">&#9638; <span data-i18n="mediaControl">MEDIA CONTROL</span></button>
+        <button type="button" class="tab" id="tabFormat" aria-expanded="false" aria-haspopup="true">&#9638; FORMAT</button>
+        <button type="button" class="tab spacer" id="btnManualMapping" aria-expanded="false" aria-haspopup="true" data-i18n="manualMapping">MANUAL LAYER MAPPING</button>
+      </nav>
+
+<!-- ===== SECTION: Active Panel floating card ===== -->
+      <!-- Active Panel floating card -->
+      <section class="float-card" id="activeCard" aria-label="Active Panel" hidden>
+        <div class="float-head">
+          <h2>Active Parts :</h2>
+          <button type="button" class="small-btn" id="btnRescan">Re-scan</button>
+          <button type="button" class="small-btn" data-close="activeCard">&#10005; Close</button>
+        </div>
+        <div id="activeScanInfo" class="scan-info">Not scanned yet.</div>
+        <div class="parts-grid">
+          <label class="part-item"><input type="checkbox" id="chkApFront" checked><span class="part-text"><span class="part-name">Front Panel &#10003;</span><span class="part-layer" id="srcFront"></span></span></label>
+          <label class="part-item"><input type="checkbox" id="chkApBack" checked><span class="part-text"><span class="part-name">Back Panel &#10003;</span><span class="part-layer" id="srcBack"></span></span></label>
+          <label class="part-item"><input type="checkbox" id="chkApSleeveLHalf" checked><span class="part-text"><span class="part-name">Sleeve Half L &#10003;</span><span class="part-layer" id="srcSleeveLHalf"></span></span></label>
+          <label class="part-item"><input type="checkbox" id="chkApSleeveRHalf" checked><span class="part-text"><span class="part-name">Sleeve Half R &#10003;</span><span class="part-layer" id="srcSleeveRHalf"></span></span></label>
+          <label class="part-item"><input type="checkbox" id="chkApSleeveLFull" checked><span class="part-text"><span class="part-name">Sleeve Full L &#10003;</span><span class="part-layer" id="srcSleeveLFull"></span></span></label>
+          <label class="part-item"><input type="checkbox" id="chkApSleeveRFull" checked><span class="part-text"><span class="part-name">Sleeve Full R &#10003;</span><span class="part-layer" id="srcSleeveRFull"></span></span></label>
+          <label class="part-item"><input type="checkbox" id="chkApKidsSleeve"><span class="part-text"><span class="part-name">Kids Sleeve &#10003;</span><span class="part-layer" id="srcKidsSleeve"></span></span></label>
+        </div>
+      </section>
+
+<!-- ===== END SECTION: Active Panel floating card ===== -->
+<!-- ===== SECTION: Media Control floating card ===== -->
+      <!-- Media Control floating card -->
+      <section class="float-card" id="mediaCard" aria-label="Media Control" hidden>
+        <div class="float-head">
+          <h2>Media Control</h2>
+          <span id="mediaScanInfo" class="scan-info"></span>
+          <button type="button" class="small-btn" id="btnMediaRescan">Read from file</button>
+          <button type="button" class="small-btn" data-close="mediaCard">&#10005; Close</button>
+        </div>
+        <div class="media-grid">
+          <div class="size-pair">
+            <div class="size-cols">
+              <div class="row"><label>Media/Fabric/Canvas width</label><input type="number" id="numMediaWidth" value="63" min="24" max="120" step="0.1"> <span class="fld-src" id="srcWidth">stored</span></div>
+              <div class="row"><label>Sheet/canvas length</label><input type="number" id="numMediaSheetLen" value="220" min="10" max="220" step="1"> <span class="fld-src">stored</span></div>
+            </div>
+            <span class="seg size-seg" id="sizeSeg" role="group" aria-label="Size unit"><button type="button" data-u="in" class="on">In</button><button type="button" data-u="cm">cm</button></span>
+          </div>
+          <div class="gaps">
+            <h3>Gaps</h3>
+            <div class="row"><label>Gap unit</label>
+              <span class="seg" id="gapSeg" role="group" aria-label="Gap unit"><button type="button" data-u="in" class="on">In</button><button type="button" data-u="cm">cm</button></span>
+            </div>
+            <div class="row"><label>Gap</label>
+              <span id="singleGap"><input type="number" id="numMediaGap" value="0.5" min="0" max="2" step="0.05"> <span class="u">in</span></span>
+              <label><input type="checkbox" id="chkPerSide"> Per-side gaps</label>
+            </div>
+            <div class="per-side" id="perSide">
+              <label>Top <input type="number" id="numGapTop" value="0.5" min="0" max="2" step="0.05"> <span class="u">in</span></label>
+              <label>Right <input type="number" id="numGapRight" value="0.5" min="0" max="2" step="0.05"> <span class="u">in</span></label>
+              <label>Bottom <input type="number" id="numGapBottom" value="0.5" min="0" max="2" step="0.05"> <span class="u">in</span></label>
+              <label>Left <input type="number" id="numGapLeft" value="0.5" min="0" max="2" step="0.05"> <span class="u">in</span></label>
+            </div>
+            <div class="row"><label>Collar gap</label><input type="number" id="numCollarGap" value="0.5" min="0" max="5" step="0.1"> <span class="u">in</span></div>
+            <div class="row"><label>C/R Gap</label><input type="number" id="numRibGap" value="0.5" min="0" max="5" step="0.1"> <span class="u">in</span></div>
+            <div class="row"><label>Neck gap</label><input type="number" id="numNeckGap" value="0.5" min="0" step="0.1"> <span class="u">in</span></div>
+            <div class="row"><label>Cuff gap</label><input type="number" id="numCuffGap" value="0.5" min="0" step="0.1"> <span class="u">in</span></div>
+          </div>
+          <label>Collar (<span id="muCollar">in</span>) <input type="number" id="numCollarLen" value="0" min="0" max="220" step="1"> <span class="fld-src">stored</span></label>
+          <label>Neck (qty) <input type="number" id="numNeckQty" value="0" min="0" max="99" step="1"> <span class="fld-src" id="srcNeck">stored</span></label>
+          <label>Cuff (qty) <input type="number" id="numCuffQty" value="0" min="0" max="99" step="1"> <span class="fld-src" id="srcCuff">stored</span></label>
+          <label>Rib (qty) <input type="number" id="numRibQty" value="0" min="0" max="99" step="1"> <span class="fld-src" id="srcRib">stored</span></label>
+          <label>Collar qty <input type="number" id="numCollarQty" value="0" min="0" step="1"> <span class="fld-src">stored</span></label>
+        </div>
+        <div class="row"><button type="button" class="btn" id="btnOpenOutput">Open output folder</button></div>
+      </section>
+
+<!-- ===== END SECTION: Media Control floating card ===== -->
+      <!-- Format floating card -->
+      <section class="float-card" id="formatCard" aria-label="Format" hidden>
+        <div class="format-layout">
+          <div class="format-grid" role="group" aria-label="Export formats">
+            <button type="button" class="fmt-option is-on" data-fmt="EPS" aria-pressed="true">EPS</button>
+            <button type="button" class="fmt-option" data-fmt="AI" aria-pressed="false">AI</button>
+            <button type="button" class="fmt-option" data-fmt="TIFF" aria-pressed="false">TIFF</button>
+            <button type="button" class="fmt-option" data-fmt="PDF" aria-pressed="false">PDF</button>
+            <button type="button" class="fmt-option" data-fmt="PNG" aria-pressed="false">PNG</button>
+            <button type="button" class="fmt-option" data-fmt="JPG" aria-pressed="false">JPG</button>
+          </div>
+          <div class="dpi-card">
+            <label for="numDpi">DPI</label>
+            <span class="dpi-sep" aria-hidden="true">:</span>
+            <div class="dpi-control"><input type="number" id="numDpi" value="300" min="72" max="1200" step="1"></div>
+          </div>
+          <div class="ai-opts" role="group" aria-label="AI save options">
+            <label><input type="checkbox" id="chkAiEmbedLinks" checked> Embed linked images in AI</label>
+            <label><input type="checkbox" id="chkAiPdfCompatible" checked> PDF compatible AI</label>
+          </div>
+          <div class="outline-opts" role="group" aria-label="Outline text at save">
+            <label><input type="checkbox" id="chkOutlineText"> Convert text to outlines when saving</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Manual Layer Mapping floating card -->
+      <section class="float-card" id="mappingCard" aria-label="Manual Layer Mapping" hidden>
+        <div class="float-head">
+          <h2>Manual Layer Mapping — by role</h2>
+          <button type="button" class="small-btn" id="btnMapAutoCatch">&#10227; Auto catch layer names</button>
+          <button type="button" class="small-btn" data-close="mappingCard">&#10005; Close</button>
+        </div>
+        <div class="role-grid" id="roleGrid"></div>
+        <p class="warn">&#9888; A text frame is never a piece: a text frame cannot be the FRONT, BACK or any other piece — select the artwork group or object instead. (The mapping refuses it: "A text frame cannot be the FRONT piece — select the artwork group or object instead, then click the role button again.")</p>
+        <div class="readout" id="mapReadout"></div>
+        <div class="field-row">
+          <label>Nesting target layer <input type="text" id="mapTargetLayer" value="M1_NESTING"></label>
+        </div>
+        <p class="warn">&#9888; If sleeves live inside the Front/Back groups, map the groups first — renaming a parent renames its children with it.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnMapRescan">Re-scan</button>
+          <button type="button" class="btn" data-close="mappingCard">Close</button>
+        </div>
+        <div id="mapStatus" class="note"></div>
+      </section>
+    </div>
+
+    <main id="mainGrid" class="grid">
+<!-- ===== SECTION: Main grid: left column ===== -->
+      <!-- LEFT: Classic -->
+      <section class="col left-col" aria-label="Classic engine">
+        <button type="button" class="engine-btn classic" id="btnClassicEngine" aria-pressed="false"><span class="tri">&#9656;</span> <span data-i18n="classic">CLASSIC ENGINE</span> <span class="tick">&#10003; selected</span></button>
+        <label class="check-label"><input type="checkbox" id="chkKidsNesting"> <span data-i18n="kidsNesting">Kids Nesting</span></label>
+        <button type="button" class="more-btn" data-more="classic-more" aria-expanded="false" aria-controls="classic-more"><span>More options</span><span class="more-arrow" aria-hidden="true">&#9662;</span></button>
+        <div class="engine-more" id="classic-more">
+          <h2><span class="accent">Size Ratios:</span></h2>
+          <textarea class="ratios" id="txtSizeRatios" readonly spellcheck="false">1Y:10,14-9.2,5.3-10,14
+2Y:10.5,15-9.6,5.6-10.5,15
+3Y:11,16-10.1,5.8-11,16
+4Y:11.5,17-10.5,6.1-11.5,17
+5Y:12,18-11,6.4-12,18
+6Y:12.5,19-11.4,6.6-12.5,19
+7Y:13,20-11.9,6.9-13,20
+8Y:13.5,21-11.4,6.2-13.5,21
+9Y:14,22-12.8,7.4-14,22
+10Y:14.5,23-13.3,7.7-14.5,23
+11Y:15,24-13.7,7.9-15,24
+12Y:15.5,25-13.2,8.2-15.5,25
+13Y:16,26-14.7,8.5-16,26
+14Y:17,27-13.6,9-17,27
+XS:18.2,27.5-16.7,9.6-18.2,27.5
+S:19.2,28.5-17.6,10.2-19.2,28.5
+M:20.2,29.5-18.5,10.7-20.2,29.5
+L:21.2,30.5-19.4,11.2-21.2,30.5
+XL:22.2,31-20.3,11.8-22.2,31
+XXL:23.2,31.5-21.2,12.3-23.2,31.5
+XXXL:24.2,33-22.2,12.8-24.2,33
+XXXXL:25.2,34-23.1,13.3-25.2,34
+5XL:26.2,35-24,13.9-26.2,35
+6XL:27.2,36-24.9,14.4-27.2,36
+TR-M:42, TR-L:43, TR-XL:44, TR-2XL:45, TR-3XL:45, TR-4XL:46, TR-5XL:47, TR-6XL:48</textarea>
+          <p class="warn" id="ratioWarnLeft" hidden>&#9888; Unverified rows in these defaults look wrong — check them against your cutting table before you cut.</p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnLoadLeft">&#128193; Load</button>
+            <button type="button" class="btn" id="btnEditLeft">&#9998; Edit</button>
+          </div>
+          <label class="check-label"><input type="checkbox" class="extra-toggle" data-extra="Short Pant" id="chkShortPantLeft"> <span data-i18n="shortPant">Short Pant</span></label>
+          <label class="check-label"><input type="checkbox" class="extra-toggle" data-extra="Trouser" id="chkTrouserLeft"> <span data-i18n="trouser">Trouser</span></label>
+        </div>
+        <!-- v3.9.95 (Lite E., Md. 2026-11-26): Lite E. is its own engine —
+             one file per player, copied from the saved master (the
+             Automator's flow) — so it sits in the engine picker next to
+             Classic and Nesting, for comparing its outputs against the
+             nesting run's sheets. -->
+        <button type="button" class="engine-btn lite" id="btnLiteEngine" aria-pressed="false"><span class="tri">&#9656;</span> LITE E. <span class="tick">&#10003; selected</span></button>
+        <p class="note">One file per player, copied from the saved master — compare with the nesting sheets in the same folder.</p>
+      </section>
+
+<!-- ===== END SECTION: Main grid: left column ===== -->
+<!-- ===== SECTION: Main grid: middle column ===== -->
+      <!-- MIDDLE -->
+      <section class="col mid mid-col" aria-label="Player list">
+        <!-- v3.10.7: the middle column is three cards now — the top card
+             holds Client/Folder only; the middle card holds Player Data
+             Preview at its top, then Classic view and the Roster; the
+             last card holds Fabric, suggestion and the canvas preview.
+             No nested card. -->
+        <div class="client-card">
+          <div class="field-row">
+            <label>Client <input type="text" id="txtClient" list="clientList" value="M1 Jersey"></label>
+            <label>Folder: <input type="text" id="txtFolder" value="TEAM 01"></label>
+          </div>
+          <datalist id="clientList"></datalist>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnSaveFolder" data-i18n="saveFolder">&#128193; Save Folder</button>
+          </div>
+        </div>
+
+        <!-- v3.10.7: middle card — the player-list card. Player Data
+             Preview sits at its top (it previews the CSV data input),
+             then the Classic view checkbox, then the Roster. -->
+        <div class="client-card">
+        <h2>Player Data Preview:</h2>
+        <div class="preview-box" id="lblStats">No player list loaded yet.<br>Total Players: 0 | Half: 0 | Full: 0 | Blood: 0</div>
+        <label class="check-label"><input type="checkbox" id="chkClassicView" checked> <span data-i18n="classicView">Classic view (Name / Number / Size / Sleeve / Blood)</span></label>
+
+        <h2>Roster — <span id="roster-count"></span></h2>
+        <div class="roster-wrap table-wrap">
+          <table id="tblRoster" aria-label="Player roster">
+            <thead><tr><th>Name</th><th>Num</th><th>Size<span class="size-col-grip" id="sizeColGrip" title="Drag to resize the Size column"></span></th><th>Sleeve</th><th>Blood</th><th>S.Pant</th><th>Trouser</th><th>Comment</th><th>Off</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="btn-row mid-buttons">
+          <button type="button" class="btn" id="btnPlayerList" data-i18n="playerList">&#10133; Add player</button>
+          <button type="button" class="btn" id="btnCsvCreator" data-i18n="csvCreator">&#9638; CSV Creator</button>
+          <button type="button" class="btn" id="btnClearAll">Clear all</button>
+          <button type="button" class="btn" id="btnSizePresets">Size Presets</button>
+          <button type="button" class="btn" id="btnSizeGrading">Size Grading</button>
+        </div>
+        <div class="status-line" id="lblStatus">Status: Core ready. Root: Desktop/M1Jersey_Output</div>
+        <div class="progress"><div id="progressFill">0%</div></div>
+        </div>
+
+        <!-- v3.10.7: last card — the canvas preview area. It only works
+             after player data is input, so it goes last. -->
+        <div class="client-card">
+        <div class="fabric-row">
+          <div class="row"><label for="numFabricWidth">Fabric width (usable — after the edges/selvage)</label> <input type="number" id="numFabricWidth" value="63" min="24" max="120" step="0.1"> <span aria-hidden="true">&times;</span> <label for="numFabricLen">length</label> <input type="number" id="numFabricLen" value="220" min="10" max="220" step="1"> <span class="seg size-seg" id="fabricSeg" role="group" aria-label="Size unit"><button type="button" data-u="in" class="on">In</button><button type="button" data-u="cm">cm</button></span></div>
+          <label>Fabric <select id="selFabricType">
+            <option value="">Custom — I will type my width</option>
+            <option value="poly-interlock">Polyester interlock — match jersey (140–180 GSM)</option>
+            <option value="poly-mesh">Polyester mesh / bird-eye</option>
+            <option value="poly-spandex">Polyester + spandex (stretch jersey)</option>
+            <option value="poly-cotton">Poly-cotton 65/35</option>
+            <option value="cotton">Cotton 100% / সুতি</option>
+            <option value="nylon">Nylon / নাইলন</option>
+            <option value="poly-voile">Polyester voile</option>
+            <option value="cotton-voile">Cotton voile</option>
+          </select></label>
+          <p class="fabric-hint" id="fabricHint">A 63-in roll is usually about 61 in usable.</p>
+          <p class="fabric-warn warn" id="fabricWarn" hidden></p>
+        </div>
+        <!-- v3.10.28 (W5a): the length suggestion line — bodies-only
+             estimate, shown before the run in the Fabric + suggestion
+             area, with steppers and a Use button (mockup). -->
+        <div class="suggest" id="lengthSuggestLine" hidden>
+          <b data-i18n="suggestedLength">Suggested length:</b> <span class="val" id="lengthSuggestVal"></span>
+          <button class="btn step" type="button" id="btnLengthMinus" aria-label="Decrease suggested length">−</button>
+          <button class="btn step" type="button" id="btnLengthPlus" aria-label="Increase suggested length">+</button>
+          <button class="btn primary" type="button" id="btnUseLength" data-i18n="useLength">Use</button>
+        </div>
+        <div class="fabric-line" id="fabricLine"></div>
+        <div class="suggestion-list" id="suggestLine" hidden></div>
+        <div class="preview-box" id="previewBox" hidden></div>
+        <div class="arrange-box" id="arrangeBox" hidden></div>
+        <div class="suggest-box" id="suggestBox" hidden>
+          <button type="button" class="btn" id="btnUseSuggested" data-i18n="useSuggested">Use suggested engine</button>
+        </div>
+        <div class="fabric-line" id="filtersLine" hidden></div>
+        <label class="check-label"><input type="checkbox" id="chkReuseArtboard"> <span data-i18n="reuseArtboard">Reuse my artboard as first sheet</span></label>
+        <p class="note" id="reuseArtboardNote" hidden>First sheet is your artboard — 63 in tall.</p>
+        <div class="btn-row">
+          <label class="check-label"><input type="checkbox" id="chkUseDesign"> <span data-i18n="useDesigns">Single set only</span></label>
+          <span class="seg">
+            <button type="button" id="btnSetHalf" class="on">Half S.</button>
+            <button type="button" id="btnSetFull">Full S.</button>
+          </span>
+          <span class="read-wrap">
+            <button type="button" class="btn" id="btnReadHalfDesign" data-i18n="readHalf">Read Half - S.</button>
+            <button type="button" class="info-btn" aria-label="About Read Half - S." aria-expanded="false">i</button>
+            <span class="info-tip">Half-sleeve design: Read Half - S. picks up the four parts from the mapping pick, the auto-catch layers, or the selection in Illustrator.</span>
+          </span>
+          <span class="read-wrap">
+            <button type="button" class="btn" id="btnReadFullDesign" data-i18n="readFull">Read Full - S.</button>
+            <button type="button" class="info-btn" aria-label="About Read Full - S." aria-expanded="false">i</button>
+            <span class="info-tip">Full-sleeve design: Read Full - S. picks up the four parts from the mapping pick, the auto-catch layers, or the selection in Illustrator.</span>
+          </span>
+        </div>
+        <p class="design-line" id="designLineHalf"></p>
+        <p class="design-line" id="designLineFull"></p>
+        <p class="note" id="singleSetNote">All players print — half and full, as per CSV.</p>
+        <label class="check-label"><input type="checkbox" id="chkBloodGroup" checked> <span data-i18n="bloodGroup">Blood group — print above name &amp; number</span></label>
+        </div>
+
+<!-- ===== END SECTION: Main grid: middle column ===== -->
+<!-- ===== SECTION: Live floating run card ===== -->
+        <div id="runCard" class="run-card" hidden>
+          <div class="run-card-head">
+            <span id="runCardTitle">Running…</span>
+            <span class="run-card-btns">
+              <button type="button" id="btnRunCardMin" title="Minimise">–</button>
+              <button type="button" id="btnRunCardClose" title="Close">&times;</button>
+            </span>
+          </div>
+          <div class="run-card-body" id="runCardBody">
+            <div class="run-card-row"><span class="run-card-label">Stage</span><span id="runCardStage">—</span></div>
+            <div class="run-card-row"><span class="run-card-label">Sheet</span><span id="runCardSheet">—</span></div>
+            <div class="run-card-row"><span class="run-card-label">Player</span><span id="runCardPlayer">—</span></div>
+            <div class="run-card-last" id="runCardLast">—</div>
+            <div class="run-card-warn">⚠ The engine can make mistakes. Please check the output files after it finishes.</div>
+            <div class="run-card-path" id="runCardPath">Desktop\M1JerseyEngine-RunLog.txt</div>
+            <div class="run-card-path" id="runCardRunPath"></div>
+            <button type="button" class="btn" id="btnRunCardRetry" hidden>Retry failed chunks</button>
+            <button type="button" id="btnRunCardStop" hidden>Stop</button>
+          </div>
+        </div>
+      <!-- ===== END SECTION: Live floating run card ===== -->
+      </section>
+
+<!-- ===== SECTION: Main grid: right column ===== -->
+      <!-- RIGHT: Nesting + Canvas/Max Fill modes -->
+      <section class="col right-col" aria-label="Nesting engine with Canvas and Max Fill modes">
+        <button type="button" class="engine-btn nesting" id="btnNestingEngine" aria-pressed="true"><span class="tri">&#9656;</span> <span data-i18n="nesting">NESTING ENGINE</span> <span class="tick">&#10003; selected</span></button>
+        <div class="nest-modes">
+          <span class="nest-modes-label">Nesting mode:</span>
+          <div class="engine-pair">
+            <button type="button" class="engine-btn canvas" id="btnCanvasEngine" aria-pressed="false"><span class="tri">&#9656;</span> <span data-i18n="canvas">CANVAS ENGINE</span> <span class="tick">&#10003; selected</span></button>
+            <button type="button" class="engine-btn maxfill" id="btnMaxFillEngine" aria-pressed="false"><span class="tri">&#9656;</span> <span data-i18n="maxfill">MAX FILL ENGINE</span> <span class="tick">&#10003; selected</span></button>
+          </div>
+        </div>
+        <button type="button" class="more-btn" data-more="nesting-more" aria-expanded="false" aria-controls="nesting-more"><span>More options</span><span class="more-arrow" aria-hidden="true">&#9662;</span></button>
+        <div class="engine-more" id="nesting-more">
+          <h2><span class="accent">AO Ratios:</span></h2>
+          <textarea class="ratios" id="txtAORatios" readonly spellcheck="false">1Y:10,14-9.2,5.3-10,14
+2Y:10.5,15-9.6,5.6-10.5,15
+3Y:11,16-10.1,5.8-11,16
+4Y:11.5,17-10.5,6.1-11.5,17
+5Y:12,18-11,6.4-12,18
+6Y:12.5,19-11.4,6.6-12.5,19
+7Y:13,20-11.9,6.9-13,20
+8Y:13.5,21-11.4,6.2-13.5,21
+9Y:14,22-12.8,7.4-14,22
+10Y:14.5,23-13.3,7.7-14.5,23
+11Y:15,24-13.7,7.9-15,24
+12Y:15.5,25-13.2,8.2-15.5,25
+13Y:16,26-14.7,8.5-16,26
+14Y:17,27-13.6,9-17,27
+XS:18.2,27.5-16.7,9.6-18.2,27.5
+S:19.2,28.5-17.6,10.2-19.2,28.5
+M:20.2,29.5-18.5,10.7-20.2,29.5
+L:21.2,30.5-19.4,11.2-21.2,30.5
+XL:22.2,31-20.3,11.8-22.2,31
+XXL:23.2,31.5-21.2,12.3-23.2,31.5
+XXXL:24.2,33-22.2,12.8-24.2,33
+XXXXL:25.2,34-23.1,13.3-25.2,34
+5XL:26.2,35-24,13.9-26.2,35
+6XL:27.2,36-24.9,14.4-27.2,36
+TR-M:42, TR-L:43, TR-XL:44, TR-2XL:45, TR-3XL:45, TR-4XL:46, TR-5XL:47, TR-6XL:48</textarea>
+          <p class="warn" id="ratioWarnRight" hidden>&#9888; Unverified rows in these defaults look wrong — check them against your cutting table before you cut.</p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnLoadRight">&#128193; Load</button>
+            <button type="button" class="btn" id="btnEditRight">&#9998; Edit</button>
+          </div>
+          <label class="check-label"><input type="checkbox" class="extra-toggle" data-extra="Short Pant" id="chkShortPantRight"> <span data-i18n="shortPant">Short Pant</span></label>
+          <label class="check-label"><input type="checkbox" class="extra-toggle" data-extra="Trouser" id="chkTrouserRight"> <span data-i18n="trouser">Trouser</span></label>
+        </div>
+      </section>
+<!-- ===== END SECTION: Main grid: right column ===== -->
+    </main>
+
+<!-- ===== SECTION: Action row + Command Center + footer ===== -->
+    <div class="action-row footer-action">
+      <button type="button" class="start-btn" id="btnStartEngine" data-i18n="start">START ENGINE</button>
+      <button type="button" class="text-link" id="btnSafeTest" title="1-player Classic rectangle-mode EPS-only test run">Safe test</button>
+      <button type="button" class="text-link" id="btnOpenLog" title="Open the crash log file on your Desktop (M1JerseyEngine-RunLog.txt)">Open log</button>
+      <label class="check-label"><input type="checkbox" id="chkStepByStep"> <span>Step-by-step</span></label>
+      <button type="button" class="text-link" id="cmdToggle" title="Show or hide the Command Center log">Command Center...</button>
+    </div>
+    <div class="command-center" id="cmdLogWrap" hidden>
+      <div class="filter-row cc-filter">
+        <input type="text" id="txtCmdFilters" placeholder="ONLY KIDS; 10Y SIZE OFF" title="Semicolon-separated commands for the NEXT run only: ONLY KIDS, ONLY ADULTS, ONLY HALF, ONLY FULL, <SIZE> SIZE OFF (e.g. XL SIZE OFF)">
+        <button type="button" class="btn" id="btnApplyFilters">Apply filters</button>
+        <button type="button" class="btn" id="btnClearFilters">Clear filters</button>
+        <button type="button" class="btn" id="btnCopyLog" title="Copy the whole run log to the clipboard, so you can paste it into a message">Copy log</button>
+      </div>
+      <div class="log-box" id="cmdCenter">Core ready. Free, offline, no licence.</div>
+    </div>
+    <footer class="footer-bar">
+      <span>&copy; M1 Jersey Engine | Md Mobasherul Hasan</span>
+    </footer>
+  </div>
+<!-- ===== END SECTION: Action row + Command Center + footer ===== -->
+
+
+<!-- ===== SECTION: Modal + script load ===== -->
+  <div class="modal-overlay" id="modalOverlay" hidden>
+    <div class="modal">
+      <div class="modal-head"><span id="modalTitle">Title</span><button type="button" class="icon-btn" id="modalClose">&times;</button></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div id="modalFoot"></div>
+      <span class="preset-resize-grip" id="presetModalGrip" title="Drag to resize this dialog"></span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="main.js"></script>
+</body>
+</html>
+<!-- ===== END SECTION: Modal + script load ===== -->
