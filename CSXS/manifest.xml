@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ===== SECTION MAP (v3.9.1) =====
+  Every logical section in this file is marked with a SECTION
+  comment at its start and an END SECTION comment at its end,
+  so a fix can stay inside its own section. Sections:
+  1. Manifest root + extension list
+  2. Execution environment
+  3. Dispatch info
+  ===== END SECTION MAP ===== -->
+
+<!-- ===== SECTION: Manifest root + extension list ===== -->
+<ExtensionManifest Version="9.0" ExtensionBundleId="com.mobasherul1.m1jersey" ExtensionBundleVersion="3.10.147" ExtensionBundleName="M1 Jersey Engine" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ExtensionList>
+    <Extension Id="com.mobasherul1.m1jersey.panel" Version="3.10.147" />
+  </ExtensionList>
+<!-- ===== END SECTION: Manifest root + extension list ===== -->
+<!-- ===== SECTION: Execution environment ===== -->
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="ILST" Version="[24.0,99.9]" />
+    </HostList>
+    <LocaleList>
+      <Locale Code="All" />
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="9.0" />
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+<!-- ===== END SECTION: Execution environment ===== -->
+<!-- ===== SECTION: Dispatch info ===== -->
+  <DispatchInfoList>
+    <Extension Id="com.mobasherul1.m1jersey.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./client/index.html</MainPath>
+          <ScriptPath>./host/index.jsx</ScriptPath>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>M1 Jersey Engine</Menu>
+          <Geometry>
+            <Size>
+              <Width>820</Width>
+              <Height>640</Height>
+            </Size>
+            <MinSize>
+              <Width>820</Width>
+              <Height>640</Height>
+            </MinSize>
+            <MaxSize>
+              <Width>1600</Width>
+              <Height>1200</Height>
+            </MaxSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>
+<!-- ===== END SECTION: Dispatch info ===== -->
